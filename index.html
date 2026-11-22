@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>İlan Takip</title>
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="İlan Takip">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.svg">
+<style>
+  :root{
+    --bg:#f4f6f5; --card:#fff; --ink:#14201d; --muted:#5f6d69; --line:#e2e8e6;
+    --brand:#0f766e; --brand-soft:#e6f4f2; --red:#c2410c; --red-soft:#fff1ea;
+    --amber:#a16207; --amber-soft:#fef7e0; --gray-soft:#eef1f0;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e1513; --card:#17211e; --ink:#e7efec; --muted:#97a6a1; --line:#25322e;
+      --brand:#2dd4bf; --brand-soft:#123a35; --red:#fb923c; --red-soft:#3a2216;
+      --amber:#facc15; --amber-soft:#3a3214; --gray-soft:#1f2a27; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 16px 10px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  h1{font-size:22px;margin:0;letter-spacing:-.3px}
+  .upd{font-size:12px;color:var(--muted)}
+  .refresh{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--gray-soft);border-radius:12px;padding:4px;margin-top:12px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:9px 6px;border-radius:9px;font-weight:600;font-size:14px}
+  .seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px}
+  .chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  .chip .n{opacity:.7;margin-left:4px}
+  main{padding:4px 16px calc(env(safe-area-inset-bottom) + 24px);max-width:680px;margin:0 auto}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .stat b{display:block;font-size:20px}
+  .stat span{font-size:12px;color:var(--muted)}
+  .sec{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:18px 2px 8px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+  .card.star{border-color:var(--brand)}
+  .row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .kurum{font-weight:700;font-size:15px}
+  .poz{color:var(--muted);font-size:14px;margin-top:2px}
+  .badge{flex:none;font-size:12px;font-weight:700;border-radius:8px;padding:4px 8px;white-space:nowrap}
+  .b-red{background:var(--red-soft);color:var(--red)}
+  .b-amber{background:var(--amber-soft);color:var(--amber)}
+  .b-ok{background:var(--brand-soft);color:var(--brand)}
+  .b-gray{background:var(--gray-soft);color:var(--muted)}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .tag{font-size:12px;background:var(--gray-soft);border-radius:6px;padding:3px 7px;color:var(--ink)}
+  .sart{margin-top:10px;font-size:13px;background:var(--amber-soft);color:var(--ink);border-radius:8px;padding:8px 10px}
+  .actions{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+  .date{font-size:13px;color:var(--muted)}
+  a.go{background:var(--brand);color:#fff;text-decoration:none;font-weight:600;font-size:13px;border-radius:9px;padding:8px 12px}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .err{background:var(--red-soft);color:var(--red);border-radius:10px;padding:12px;margin-top:10px}
+  .who{font-size:11px;font-weight:700;color:var(--brand);margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>İlan Takip</h1>
+      <div class="upd" id="upd">Yükleniyor…</div>
+    </div>
+    <button class="refresh" id="refresh">↻ Yenile</button>
+  </div>
+  <div class="seg" id="seg">
+    <button data-k="gokhan" class="on">Gökhan · Lise</button>
+    <button data-k="kiz_arkadas">Kız arkadaş · Lisans</button>
+  </div>
+  <div class="chips" id="chips"></div>
+</header>
+<main>
+  <div class="stats" id="stats"></div>
+  <div id="list"></div>
+</main>
+<script>
+const URL_ = "https://axtraooulmtbspenxqgr.supabase.co/rest/v1/";
+const KEY = "sb_publishable_6cmyty4OxjV_vU_cMlkg2w_B9TRB-67";
+const CATS = {
+  hepsi:{ad:"Hepsi"}, psikolog:{ad:"Psikolog"}, kpssli:{ad:"KPSS'li"},
+  kurali:{ad:"Kura / şartsız"}, belediye:{ad:"Belediye"}, yakinda:{ad:"Yakında"}
+};
+let data = [], kisi = "gokhan", cat = "hepsi";
+try { kisi = localStorage.getItem("kisi") || "gokhan"; } catch(e){}
+
+const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+const parse = s => s ? new Date(s + "T00:00:00") : null;
+const fmt = s => s ? parse(s).toLocaleDateString("tr-TR",{day:"numeric",month:"long"}) : "";
+const esc = s => (s ?? "").toString().replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function durum(i){
+  const t = today(), son = parse(i.son_basvuru), bas = parse(i.basvuru_baslangic);
+  if (i.kategori === "yakinda" && !son) return {cls:"b-gray", txt:"Bekleniyor"};
+  if (bas && bas > t){ const g = Math.round((bas - t)/864e5); return {cls:"b-gray", txt: g + " gün sonra açılıyor"}; }
+  if (!son) return {cls:"b-ok", txt:"Açık"};
+  const g = Math.round((son - t)/864e5);
+  if (g < 0) return {cls:"b-gray", txt:"Kapandı"};
+  if (g === 0) return {cls:"b-red", txt:"Son gün!"};
+  if (g <= 3) return {cls:"b-red", txt: g + " gün kaldı"};
+  if (g <= 7) return {cls:"b-amber", txt: g + " gün kaldı"};
+  return {cls:"b-ok", txt: g + " gün kaldı"};
+}
+
+function mine(){
+  const t = today();
+  return data.filter(i => (i.kisi === kisi || i.kisi === "ikisi"))
+             .filter(i => !i.son_basvuru || parse(i.son_basvuru) >= t)
+             .sort((a,b) => {
+               const ay = a.kategori==="yakinda", by = b.kategori==="yakinda";
+               if (ay !== by) return ay ? 1 : -1;
+               const da = a.son_basvuru ? parse(a.son_basvuru) : new Date(8.64e15);
+               const db = b.son_basvuru ? parse(b.son_basvuru) : new Date(8.64e15);
+               return da - db;
+             });
+}
+
+function card(i){
+  const d = durum(i);
+  const tarih = i.son_basvuru
+    ? (i.basvuru_baslangic ? fmt(i.basvuru_baslangic) + " – " + fmt(i.son_basvuru) : "Son başvuru: " + fmt(i.son_basvuru))
+    : (i.tarih_notu || "");
+  return `<div class="card ${i.one_cikan ? "star":""}">
+    ${i.kisi === "ikisi" ? '<div class="who">İKİNİZE DE UYGUN</div>' : ""}
+    <div class="row">
+      <div><div class="kurum">${esc(i.kurum)}</div><div class="poz">${esc(i.pozisyon)}</div></div>
+      <span class="badge ${d.cls}">${d.txt}</span>
+    </div>
+    <div class="meta">
+      ${i.kac_kisi ? `<span class="tag">👥 ${esc(i.kac_kisi)} kişi</span>` : ""}
+      ${i.yer ? `<span class="tag">📍 ${esc(i.yer)}</span>` : ""}
+      ${i.kpss ? `<span class="tag">📝 ${esc(i.kpss)}</span>` : ""}
+    </div>
+    ${i.sart ? `<div class="sart">${esc(i.sart)}</div>` : ""}
+    <div class="actions">
+      <span class="date">${esc(tarih)}</span>
+      ${i.link ? `<a class="go" href="${esc(i.link)}" target="_blank" rel="noopener">İlana git →</a>` : ""}
+    </div>
+  </div>`;
+}
+
+function render(){
+  document.querySelectorAll("#seg button").forEach(b => b.classList.toggle("on", b.dataset.k === kisi));
+  const all = mine();
+  const cats = ["hepsi", ...(kisi === "kiz_arkadas" ? ["psikolog"] : []), "kpssli","kurali","belediye","yakinda"];
+  if (!cats.includes(cat)) cat = "hepsi";
+  document.getElementById("chips").innerHTML = cats.map(c => {
+    const n = c === "hepsi" ? all.length : all.filter(i => i.kategori === c).length;
+    return `<button class="chip ${c===cat?"on":""}" data-c="${c}">${CATS[c].ad}<span class="n">${n}</span></button>`;
+  }).join("");
+  const acik = all.filter(i => i.kategori !== "yakinda");
+  const acil = acik.filter(i => i.son_basvuru && (parse(i.son_basvuru) - today())/864e5 <= 7).length;
+  document.getElementById("stats").innerHTML =
+    `<div class="stat"><b>${acik.length}</b><span>Açık ilan</span></div>
+     <div class="stat"><b>${acil}</b><span>7 gün içinde bitiyor</span></div>
+     <div class="stat"><b>${all.length - acik.length}</b><span>Yakında</span></div>`;
+  const list = cat === "hepsi" ? all : all.filter(i => i.kategori === cat);
+  const el = document.getElementById("list");
+  if (!list.length){ el.innerHTML = `<div class="empty">Bu bölümde şu an ilan yok.<br>Yeni ilan çıkınca buraya eklenecek.</div>`; return; }
+  if (cat === "hepsi"){
+    const star = list.filter(i => i.one_cikan && i.kategori !== "yakinda");
+    const rest = list.filter(i => !(i.one_cikan && i.kategori !== "yakinda"));
+    el.innerHTML = (star.length ? `<div class="sec">⭐ Öne çıkanlar</div>` + star.map(card).join("") : "")
+                 + (rest.length ? `<div class="sec">Diğer ilanlar</div>` + rest.map(card).join("") : "");
+  } else el.innerHTML = list.map(card).join("");
+}
+
+async function load(){
+  const h = {apikey: KEY, Authorization: "Bearer " + KEY};
+  try{
+    const [r1, r2] = await Promise.all([
+      fetch(URL_ + "kamu_ilanlari?select=*", {headers:h}),
+      fetch(URL_ + "kamu_ilanlari_guncelleme?select=zaman&order=zaman.desc&limit=1", {headers:h})
+    ]);
+    if (!r1.ok) throw new Error(r1.status);
+    data = await r1.json();
+    const u = r2.ok ? await r2.json() : [];
+    document.getElementById("upd").textContent = u[0]
+      ? "Son güncelleme: " + new Date(u[0].zaman).toLocaleString("tr-TR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"})
+      : "";
+    render();
+  }catch(e){
+    document.getElementById("upd").textContent = "";
+    document.getElementById("list").innerHTML = `<div class="err">İlanlar yüklenemedi. İnternetini kontrol edip "Yenile"ye bas.</div>`;
+  }
+}
+
+document.getElementById("seg").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  kisi = b.dataset.k; cat = "hepsi";
+  try { localStorage.setItem("kisi", kisi); } catch(e){}
+  render();
+};
+document.getElementById("chips").onclick = e => {
+  const b = e.target.closest(".chip"); if (!b) return; cat = b.dataset.c; render();
+};
+document.getElementById("refresh").onclick = load;
+load();
+</script>
+</body>
+</html>
